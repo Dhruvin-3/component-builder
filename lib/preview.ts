@@ -37,11 +37,11 @@ export function extractComponentName(code: string): string {
   return cleanComponentCode(code).name;
 }
 
-export function getPreviewPayload(code: string, componentName: string) {
-  const { cleaned, name } = cleanComponentCode(code);
-  return {
-    script: cleaned,
-    name,
-    previewProps: JSON.parse(buildPreviewPropsJson()),
-  };
-}
+  export function getPreviewPayload(code: string, _componentName: string) {
+    const { cleaned, name } = cleanComponentCode(code);
+    return {
+      script: cleaned,
+      name: name || _componentName,
+      previewProps: JSON.parse(buildPreviewPropsJson()),
+    };
+  }

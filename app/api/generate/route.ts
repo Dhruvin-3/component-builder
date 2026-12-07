@@ -50,21 +50,25 @@ export async function POST(req: NextRequest) {
     const message =
       err instanceof Error ? err.message : "Failed to generate component.";
 
-    if (message.includes("CURSOR_API_KEY")) {
+    if (message.includes("GEMINI_API_KEY")) {
       return NextResponse.json(
         {
           error:
-            "CURSOR_API_KEY is missing. Add it to .env.local and restart the dev server.",
+            "GEMINI_API_KEY is missing. Add it to .env.local and restart the dev server.",
         },
         { status: 500 }
       );
     }
 
-    if (message.includes("401") || message.includes("403")) {
+    if (
+      message.includes("401") ||
+      message.includes("403") ||
+      message.includes("API_KEY_INVALID")
+    ) {
       return NextResponse.json(
         {
           error:
-            "Invalid CURSOR_API_KEY. Create one at cursor.com/dashboard/integrations.",
+            "Invalid GEMINI_API_KEY. Create one at aistudio.google.com/apikey.",
         },
         { status: 401 }
       );
@@ -77,15 +81,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (
-      message.includes("fetch failed") ||
-      message.includes("503") ||
-      message.includes("429")
-    ) {
+    if (message.includes("fetch failed")) {
       return NextResponse.json(
         {
           error:
-            "Cursor API is temporarily unavailable. Please wait a few seconds and try again.",
+            "Network error reaching Gemini API. Check your internet connection or proxy settings and try again.",
+        },
+        { status: 503 }
+      );
+    }
+
+    if (message.includes("Gemini API 429")) {
+      return NextResponse.json(
+        {
+          error:
+            "Gemini free-tier rate limit reached (429). Please wait a few seconds and try again.",
+        },
+        { status: 429 }
+      );
+    }
+
+    if (message.includes("Gemini API 503")) {
+      return NextResponse.json(
+        {
+          error:
+            "Gemini API is temporarily overloaded (503). Please wait a few seconds and try again.",
         },
         { status: 503 }
       );

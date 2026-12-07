@@ -1,32 +1,18 @@
-const CURSOR_API_BASE = "https://api.cursor.com";
-const TERMINAL_STATUSES = new Set(["FINISHED", "ERROR", "CANCELLED", "EXPIRED"]);
-const POLL_INTERVAL_MS = 2000;
-const MAX_WAIT_MS = 180_000;
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
+const DEFAULT_GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+const RETRYABLE_STATUSES = new Set([429, 503]);
 
 function getApiKey(): string {
-  const apiKey = process.env.CURSOR_API_KEY?.trim();
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
-    throw new Error("CURSOR_API_KEY is not set in environment variables.");
+    throw new Error("GEMINI_API_KEY is not set in environment variables.");
   }
   return apiKey;
 }
 
-async function cursorFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${CURSOR_API_BASE}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${getApiKey()}`,
-      ...options.headers,
-    },
-  });
-
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Cursor API ${res.status}: ${body}`);
-  }
-
-  return res.json() as Promise<T>;
+function getModels(): string[] {
+  const configured = process.env.GEMINI_MODEL?.trim();
+  return configured ? [configured] : DEFAULT_GEMINI_MODELS;
 }
 
 const BASE_RULES = `- Return ONLY valid TSX code, no markdown fences, no explanations, no comments outside the code.
@@ -76,59 +62,89 @@ ${BASE_RULES}
 User request: ${userMessage}`;
 }
 
-interface CreateAgentResponse {
-  agent: { id: string };
-  run: { id: string; status: string };
+interface GeminiResponse {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{ text?: string }>;
+    };
+  }>;
+  promptFeedback?: {
+    blockReason?: string;
+  };
 }
 
-interface RunResponse {
-  status: string;
-  result?: string;
-}
-
-async function waitForRun(agentId: string, runId: string): Promise<RunResponse> {
-  const deadline = Date.now() + MAX_WAIT_MS;
-
-  while (Date.now() < deadline) {
-    const run = await cursorFetch<RunResponse>(
-      `/v1/agents/${agentId}/runs/${runId}`
-    );
-
-    if (TERMINAL_STATUSES.has(run.status)) return run;
-    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-  }
-
-  throw new Error("Cursor agent run timed out");
+async function callGeminiModel(
+  model: string,
+  promptText: string,
+  apiKey: string
+): Promise<Response> {
+  return fetch(`${GEMINI_API_BASE}/models/${model}:generateContent`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          parts: [{ text: promptText }],
+        },
+      ],
+      generationConfig: {
+        temperature: 0.2,
+      },
+    }),
+  });
 }
 
 export async function generateComponentCode(
   prompt: string,
   refinement?: RefinementContext
 ): Promise<string> {
-  const agentName = refinement
-    ? `Refine ${refinement.componentName}: ${prompt.slice(0, 60)}`
-    : `Component: ${prompt.slice(0, 80)}`;
+  const apiKey = getApiKey();
+  const promptText = buildPrompt(prompt, refinement);
+  const models = getModels();
+  let lastError: Error | null = null;
 
-  const { agent, run } = await cursorFetch<CreateAgentResponse>("/v1/agents", {
-    method: "POST",
-    body: JSON.stringify({
-      prompt: { text: buildPrompt(prompt, refinement) },
-      model: { id: "composer-2.5" },
-      name: agentName,
-    }),
-  });
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await callGeminiModel(model, promptText, apiKey);
 
-  const completed = await waitForRun(agent.id, run.id);
+      if (res.ok) {
+        const data = (await res.json()) as GeminiResponse;
 
-  if (completed.status === "ERROR") {
-    throw new Error("Cursor agent run failed");
+        if (data.promptFeedback?.blockReason) {
+          throw new Error(
+            `Gemini blocked prompt: ${data.promptFeedback.blockReason}`
+          );
+        }
+
+        const text = data.candidates?.[0]?.content?.parts
+          ?.map((part) => part.text ?? "")
+          .join("")
+          .trim();
+
+        if (!text) {
+          throw new Error("Gemini returned empty response");
+        }
+
+        return text;
+      }
+
+      const body = await res.text();
+      lastError = new Error(`Gemini API ${res.status} (${model}): ${body}`);
+
+      if (!RETRYABLE_STATUSES.has(res.status)) {
+        throw lastError;
+      }
+
+      if (attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+    }
   }
 
-  if (!completed.result?.trim()) {
-    throw new Error("Cursor agent returned empty response");
-  }
-
-  return completed.result;
+  throw lastError ?? new Error("Gemini API request failed");
 }
 
 export function extractComponentName(code: string): string {

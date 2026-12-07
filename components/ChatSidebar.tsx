@@ -60,8 +60,6 @@ export default function ChatSidebar({
   const skipNextLoadRef = useRef(false);
   const prevSelectedIdRef = useRef(selectedId);
 
-  messagesRef.current = messages;
-
   const activeChatKey = getActiveChatKey(isNewComponentMode, selectedId);
   const isRefinementMode = Boolean(selectedComponent?.code) && !isNewComponentMode;
 
@@ -92,6 +90,7 @@ export default function ChatSidebar({
   }, [activeChatKey, selectedId, selectedComponent]);
 
   useEffect(() => {
+    messagesRef.current = messages;
     saveChatHistory(activeChatKey, messages);
   }, [messages, activeChatKey]);
 
@@ -202,7 +201,7 @@ export default function ChatSidebar({
               <h1 className="text-sm font-semibold text-sidebar-foreground truncate">
                 Component Builder
               </h1>
-              <p className="text-xs text-muted-foreground">Powered by Cursor AI</p>
+              <p className="text-xs text-muted-foreground">Powered by Gemini AI</p>
             </div>
           </div>
           <ThemeToggle />

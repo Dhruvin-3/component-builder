@@ -57,16 +57,18 @@ export default function CodePanel({
 }: CodePanelProps) {
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<PanelTab>("code");
-  const [editedCode, setEditedCode] = useState(code);
+  const propKey = `${componentId ?? ""}:${code}`;
+  const [draft, setDraft] = useState<{ key: string; value: string } | null>(
+    null
+  );
+  const editedCode = draft && draft.key === propKey ? draft.value : code;
+  const setEditedCode = (nextCode: string) =>
+    setDraft(nextCode === code ? null : { key: propKey, value: nextCode });
 
   const debouncedPreviewCode = useDebouncedValue(editedCode, PREVIEW_DEBOUNCE_MS);
   const previewName =
     extractComponentName(debouncedPreviewCode) || componentName || "Component";
   const isDirty = editedCode !== code;
-
-  useEffect(() => {
-    setEditedCode(code);
-  }, [code, componentId]);
 
   useEffect(() => {
     if (!onCodeChange || editedCode === code) return;

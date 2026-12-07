@@ -44,14 +44,13 @@ export function usePreviewIframe(
   }, []);
 
   useEffect(() => {
-    if (!enabled) {
-      setReady(false);
-      setRendering(true);
-      setError(false);
-      return;
-    }
-    if (ready) sendRender();
+    if (!enabled || !ready) return;
+    sendRender();
   }, [ready, sendRender, enabled]);
 
-  return { iframeRef, rendering, error };
+  return {
+    iframeRef,
+    rendering: enabled ? rendering : true,
+    error: enabled ? error : false,
+  };
 }
