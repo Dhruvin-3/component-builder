@@ -21,6 +21,7 @@ const BASE_RULES = `- Return ONLY valid TSX code, no markdown fences, no explana
 - The first line of the code must be the component name as a comment like: // ComponentName
 - Keep it clean, modern, and production-ready.
 - Do not use any tools or edit files — reply with code only.
+- Do not import external packages (such as lucide-react, framer-motion, clsx, or @/components/*) — use inline SVGs for icons and standard React + Tailwind CSS only.
 - Every prop must have a default value so the component renders without arguments.
 - For image grids/cards, default to 3–4 demo images using https://picsum.photos/seed/{name}/600/400 URLs.
 - For video components, default to demo MP4 URLs (e.g. https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4) with poster thumbnails.

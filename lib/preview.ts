@@ -3,7 +3,9 @@ import { buildPreviewPropsJson } from "./demoMedia";
 export function cleanComponentCode(code: string): { cleaned: string; name: string } {
   let cleaned = code
     .replace(/^\/\/[^\n]*\n/, "")
-    .replace(/^import\s+.+$/gm, "")
+    .replace(/^\s*["']use client["']\s*;?\s*$/gm, "")
+    .replace(/^\s*import\s+[\s\S]*?\s+from\s+['"][^'"]+['"]\s*;?/gm, "")
+    .replace(/^\s*import\s+['"][^'"]+['"]\s*;?/gm, "")
     .trim();
 
   const nameMatch =

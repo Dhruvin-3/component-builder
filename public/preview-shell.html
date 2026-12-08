@@ -85,7 +85,7 @@
 
         const compiled = Babel.transform(full, {
           filename: "preview.tsx",
-          presets: ["react", "typescript"],
+          presets: [["react", { runtime: "classic" }], "typescript"],
         }).code;
         new Function("React", "ReactDOM", compiled)(React, ReactDOM);
 
