@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Component Builder — Cursor AI",
+  title: "Component Builder",
   description: "Generate React components instantly with Cursor AI",
 };
 

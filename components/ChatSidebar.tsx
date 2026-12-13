@@ -201,7 +201,7 @@ export default function ChatSidebar({
               <h1 className="text-sm font-semibold text-sidebar-foreground truncate">
                 Component Builder
               </h1>
-              <p className="text-xs text-muted-foreground">Powered by Gemini AI</p>
+              {/* <p className="text-xs text-muted-foreground">Powered by Gemini AI</p> */}
             </div>
           </div>
           <ThemeToggle />
