@@ -48,7 +48,7 @@ lib/
 ## Prerequisites
 
 - **Node.js 18+**
-- A **Cursor API key** from [cursor.com/dashboard/integrations](https://cursor.com/dashboard/integrations)
+- A **Gemini API key** from [ai.google.dev/gemini-api/docs]
 
 ## Getting started
 
