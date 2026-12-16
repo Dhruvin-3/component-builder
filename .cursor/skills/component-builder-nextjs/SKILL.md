@@ -1,6 +1,6 @@
 ---
 name: component-builder-nextjs
-description: Expert Next.js development for the Component Builder app — chat sidebar, saved component cards, Gemini/Cursor SDK API routes, and TSX code generation. Use when building, extending, or debugging the component-builder project, Next.js App Router features, AI code generation, or saved component gallery.
+description: Expert Next.js development for the Component Builder app — chat sidebar, saved component cards, Gemini API routes, and TSX code generation. Use when building, extending, or debugging the component-builder project, Next.js App Router features, AI code generation, or saved component gallery.
 ---
 
 # Component Builder — Expert Next.js
@@ -28,13 +28,13 @@ State lives in `app/page.tsx`. Components receive data via props/callbacks — n
 | `components/CodePanel.tsx` | Syntax-highlighted code + copy button |
 | `components/MessageBubble.tsx` | Chat message bubble |
 | `app/api/generate/route.ts` | Server-only AI generation |
-| `lib/gemini.ts` | Prompt builder, retry logic, model fallback |
+| `lib/cursor.ts` | Prompt builder, retry logic, Gemini model fallback |
 | `lib/types.ts` | `SavedComponent` interface |
 
 ## Next.js rules
 
 - `"use client"` only on interactive components — never on API routes or `lib/`.
-- API keys (`GEMINI_API_KEY`, `CURSOR_API_KEY`) stay in `.env.local`; never pass to the browser.
+- `GEMINI_API_KEY` stays in `.env.local`; never pass to the browser.
 - All AI calls go through `app/api/generate/route.ts`.
 - Use `NextRequest` / `NextResponse` in route handlers.
 - Prefer App Router conventions: no `pages/`, no `getServerSideProps`.
@@ -71,9 +71,9 @@ interface SavedComponent {
 ## AI generation pattern
 
 ```typescript
-// lib/gemini.ts — retry + model fallback
-const MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
-// 3 retries per model, 2s backoff for 503/429/fetch failed
+// lib/cursor.ts — retry + model fallback
+const DEFAULT_GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+// 2 attempts per model, 1.5s backoff for 503/429
 
 // app/api/generate/route.ts — response shape
 return NextResponse.json({ code, componentName });
@@ -108,7 +108,7 @@ disabled={isLoading || !input.trim()}
 
 ## Anti-patterns
 
-- Calling Gemini/Cursor SDK from client components
+- Calling Gemini API directly from client components
 - Nested `<button>` inside `<button>` (use `div role="button"` + separate delete button)
 - Uncontrolled inputs without syncing React state
 - Adding dependencies without checking bundle impact
@@ -124,4 +124,4 @@ When adding card fields (tags, favorites, export):
 
 ## Additional reference
 
-For Cursor SDK migration and API route details, see [reference.md](reference.md).
+For API route and error mapping details, see [reference.md](reference.md).

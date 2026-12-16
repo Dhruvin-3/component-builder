@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Component Builder",
-  description: "Generate React components instantly with Cursor AI",
+  description: "Generate React components instantly with Gemini AI",
 };
 
 export default function RootLayout({

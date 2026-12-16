@@ -4,7 +4,7 @@
 
 ```typescript
 import { NextRequest, NextResponse } from "next/server";
-import { generateComponentCode, extractComponentName } from "@/lib/gemini";
+import { generateComponentCode, extractComponentName } from "@/lib/cursor";
 
 export async function POST(req: NextRequest) {
   try {
@@ -31,19 +31,9 @@ export async function POST(req: NextRequest) {
 }
 ```
 
-## Cursor SDK migration (future)
+## Gemini API configuration
 
-Replace `generateComponentCode` in `lib/gemini.ts` with:
-
-```typescript
-import { Agent } from "@cursor/sdk";
-
-const result = await Agent.prompt(buildPrompt(userMessage), {
-  apiKey: process.env.CURSOR_API_KEY!,
-  model: { id: "composer-2.5" },
-  local: { cwd: process.cwd() },
-});
-```
+`lib/cursor.ts` reads `GEMINI_API_KEY` (and optional `GEMINI_MODEL`) from `.env.local` and retries transient `429`/`503` responses with fallback from `gemini-2.5-flash` to `gemini-2.5-flash-lite`.
 
 Keep the same `{ code, componentName }` response contract so UI components need no changes.
 
@@ -52,7 +42,7 @@ Keep the same `{ code, componentName }` response contract so UI components need 
 | Server error | User message |
 |---|---|
 | Missing `GEMINI_API_KEY` | Add key to `.env.local` and restart dev server |
-| 404 / model not found | Model retired — update `MODELS` in `lib/gemini.ts` |
+| 404 / model not found | Model retired — update `DEFAULT_GEMINI_MODELS` in `lib/cursor.ts` |
 | Invalid API key | Get new key at aistudio.google.com |
 | 503 / 429 / fetch failed | Temporarily unavailable — try again |
 
@@ -75,4 +65,4 @@ const migrated = parsed.map((c) => ({
 | Gallery section | `components/RightPanel.tsx` or `components/SavedComponentsGallery.tsx` |
 | Card item | `components/ComponentCard.tsx` |
 | Shared types | `lib/types.ts` |
-| AI helpers | `lib/gemini.ts` |
+| AI helpers | `lib/cursor.ts` |

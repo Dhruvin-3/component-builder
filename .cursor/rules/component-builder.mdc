@@ -1,5 +1,5 @@
 ---
-description: Component Builder app — Next.js App Router + Cursor SDK conventions
+description: Component Builder app — Next.js App Router + Gemini API conventions
 globs: **/*
 alwaysApply: true
 ---
@@ -14,27 +14,17 @@ Next.js App Router app: chat sidebar (left) + generated code panel (right).
 app/page.tsx          → layout shell, shared state (code, componentName)
 components/           → ChatSidebar, CodePanel, MessageBubble (client components)
 app/api/generate/     → server route for AI code generation
-lib/                  → prompt builders, SDK/Gemini helpers
+lib/                  → prompt builders, Gemini API helpers
 ```
 
-- Keep API keys (`CURSOR_API_KEY`, `GEMINI_API_KEY`) in `.env.local` — never expose to the client.
+- Keep `GEMINI_API_KEY` in `.env.local` — never expose to the client.
 - All AI calls go through `app/api/generate/route.ts`, not from browser components.
 
-## Cursor SDK (code generation)
+## Gemini API (code generation)
 
-Use `@cursor/sdk` server-side for one-shot component generation:
+Call `generateComponentCode` from `lib/cursor.ts` server-side:
 
-```typescript
-import { Agent } from "@cursor/sdk";
-
-const result = await Agent.prompt(buildPrompt(userMessage), {
-  apiKey: process.env.CURSOR_API_KEY!,
-  model: { id: "composer-2.5" },
-  local: { cwd: process.cwd() },
-});
-```
-
-- Prefer `Agent.prompt` for single-request generation; use `Agent.create` + `agent.send` only for multi-turn.
+- Uses `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent` with `GEMINI_API_KEY` (default models: `gemini-2.5-flash` with fallback to `gemini-2.5-flash-lite`, overridable via `GEMINI_MODEL`).
 - Strip markdown fences from responses before displaying code.
 - Return `{ code, componentName }` from the API route.
 

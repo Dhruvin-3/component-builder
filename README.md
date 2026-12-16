@@ -1,6 +1,6 @@
 # Component Builder
 
-A Next.js app that turns natural-language prompts into React components using the **Cursor Cloud Agents API**. Describe a UI in chat, get production-ready TSX on the right, preview it live, and browse past generations — all in one place.
+A Next.js app that turns natural-language prompts into React components using the **Google Gemini API**. Describe a UI in chat, get production-ready TSX on the right, preview it live, and browse past generations — all in one place.
 
 ## Features
 
@@ -16,7 +16,7 @@ A Next.js app that turns natural-language prompts into React components using th
 |-------|-------|
 | Framework | Next.js 16 (App Router), React 19, TypeScript |
 | Styling | Tailwind CSS v4, shadcn/ui (`base-nova` style) |
-| AI | Cursor Cloud Agents API (`composer-2.5`) |
+| AI | Google Gemini API (`gemini-2.5-flash` / `gemini-2.5-flash-lite`) |
 | Code display | `react-syntax-highlighter` |
 | Icons | `lucide-react` |
 
@@ -27,7 +27,7 @@ app/
   page.tsx              # Main layout + saved-component state
   layout.tsx            # Root layout (fonts, dark mode)
   globals.css           # Tailwind + shadcn theme tokens
-  api/generate/route.ts # Server route — calls Cursor API
+  api/generate/route.ts # Server route — calls Gemini API
 
 components/
   ChatSidebar.tsx       # Chat UI + prompt suggestions
@@ -39,7 +39,7 @@ components/
   ui/                   # shadcn primitives (button, input, tabs, …)
 
 lib/
-  cursor.ts             # Cursor API client + prompt builder
+  cursor.ts             # Gemini API client + prompt builder
   preview.ts            # Transforms TSX for iframe preview
   demoMedia.ts          # Fallback demo images/videos for preview
   types.ts              # Shared TypeScript types
@@ -48,7 +48,7 @@ lib/
 ## Prerequisites
 
 - **Node.js 18+**
-- A **Gemini API key** from [ai.google.dev/gemini-api/docs]
+- A **Gemini API key** from [Google AI Studio](https://aistudio.google.com/apikey) (see [ai.google.dev/gemini-api/docs](https://ai.google.dev/gemini-api/docs))
 
 ## Getting started
 
@@ -63,7 +63,7 @@ lib/
    Create `.env.local` in the project root:
 
    ```env
-   CURSOR_API_KEY=your_cursor_api_key_here
+   GEMINI_API_KEY=your_gemini_api_key_here
    ```
 
    The key is used only on the server (`app/api/generate/route.ts`) and is never exposed to the browser.
@@ -87,8 +87,8 @@ lib/
 ## How generation works
 
 1. The browser sends your prompt to `POST /api/generate`.
-2. The server creates a Cursor Cloud Agent run with a structured prompt (Tailwind-only TSX, named export, safe defaults for props/media).
-3. The route polls until the run finishes, strips markdown fences, and extracts the component name.
+2. The server builds a structured prompt (Tailwind-only TSX, named export, inline SVGs, safe defaults for props/media) and sends it to the Gemini API (`gemini-2.5-flash` with automatic retry and fallback to `gemini-2.5-flash-lite`).
+3. The route strips markdown fences and extracts the component name.
 4. The response `{ code, componentName }` is displayed in the UI and saved locally.
 
 Generated components use **Tailwind CSS** (not shadcn) so they stay self-contained and easy to paste into any project.
@@ -116,9 +116,9 @@ Configuration lives in `components.json`. Theme variables are in `app/globals.cs
 
 | Issue | Fix |
 |-------|-----|
-| `CURSOR_API_KEY is missing` | Add the key to `.env.local` and restart the dev server |
-| `Invalid CURSOR_API_KEY` | Create a new key at cursor.com/dashboard/integrations |
-| Generation timed out | Try a simpler prompt or retry |
+| `GEMINI_API_KEY is missing` | Add the key to `.env.local` and restart the dev server |
+| `Invalid GEMINI_API_KEY` | Create a new key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+| Rate-limited or overloaded (429/503) | Wait a few seconds and retry (free tier has per-minute limits) |
 | Preview blank / error | Ensure the generated code uses valid TSX and string URLs for media |
 
 ## License
