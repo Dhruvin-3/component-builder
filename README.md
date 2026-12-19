@@ -7,7 +7,7 @@ A Next.js app that turns natural-language prompts into React components using th
 - **Chat-driven generation** — type a prompt (e.g. “A card with image, title and description”) and receive TSX code.
 - **Code panel** — syntax-highlighted output with line numbers and one-click copy.
 - **Live preview** — renders generated components in a sandboxed iframe without leaving the app.
-- **Saved history** — components are stored in `localStorage` so you can revisit, compare, and delete past results.
+- **Saved history** — components are stored in `localStorage` so you can revisit, compare, and delete past results. 
 - **Shadcn UI shell** — the app itself uses [shadcn/ui](https://ui.shadcn.com) (dark theme, violet accent) for buttons, inputs, tabs, cards, and more.
 
 ## Tech stack
